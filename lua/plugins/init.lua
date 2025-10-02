@@ -13,6 +13,67 @@ return {
     end,
   },
 
+  {
+    "hakimajaman/nvim-muslim-prayer",
+    name = "muslim-prayer",
+    dependencies = {
+      "nvim-lua/plenary.nvim", -- Utility functions
+    },
+    lazy = false,
+    config = function()
+      require("muslim-prayer").setup {
+        -- Aladhan API Settings
+        latitude = "1.1425",
+        longitude = "104.0125",
+        method = "3",
+        shafaq = "general",
+        timezonestring = "Asia/Jakarta",
+        calendarMethod = "UAQ",
+        location = "Default City",
+        lang = "id", -- or "en"
+        alwaysResync = false,
+        notification_style = "box", -- "box" or "notify"
+        getScheduleBy = "month",
+      }
+    end,
+  },
+
+  {
+    "hrsh7th/nvim-cmp",
+    config = function()
+      require "configs.cmp"
+    end,
+    dependencies = {
+      "nvim-java/lua-async-await",
+      "nvim-java/nvim-java-core",
+      "nvim-java/nvim-java-refactor",
+      "nvim-java/nvim-java-test",
+      "nvim-java/nvim-java-dap",
+      "MunifTanjim/nui.nvim",
+      "neovim/nvim-lspconfig",
+      "mfussenegger/nvim-dap",
+      "williamboman/mason.nvim",
+    },
+  },
+  {
+    "mfussenegger/nvim-jdtls",
+    dependencies = {
+      "neovim/nvim-lspconfig",
+      "williamboman/mason.nvim",
+      "williamboman/mason-lspconfig.nvim",
+    },
+  },
+
+  {
+    "nvim-treesitter/nvim-treesitter",
+    build = ":TSUpdate",
+    config = function()
+      require("nvim-treesitter.configs").setup {
+        ensure_installed = { "java", "lua", "go" },
+        highlight = { enable = true },
+      }
+    end,
+  },
   -- test new blink
   -- { import = "nvchad.blink.lazyspec" },
 

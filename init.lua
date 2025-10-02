@@ -35,3 +35,13 @@ require "autocmds"
 vim.schedule(function()
   require "mappings"
 end)
+
+vim.filetype.add({
+  extension = {
+    templ = "templ"
+  }
+})
+
+
+local servers = { "html", "cssls", "gopls", "htmx", "templ", "ts_ls", "sqls", "tailwindcss", "jdtls"}
+vim.lsp.enable(servers)
