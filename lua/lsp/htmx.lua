@@ -1,1 +1,3 @@
-vim.lsp.config("htmx", {})
+vim.lsp.config("htmx-lsp", {
+  filetypes = {"html"},
+})

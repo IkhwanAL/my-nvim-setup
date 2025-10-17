@@ -10,6 +10,7 @@ return {
     "neovim/nvim-lspconfig",
     config = function()
       require "configs.lspconfig"
+      -- require "configs.gopls"
     end,
   },
 
@@ -44,11 +45,11 @@ return {
       require "configs.cmp"
     end,
     dependencies = {
-      "nvim-java/lua-async-await",
-      "nvim-java/nvim-java-core",
-      "nvim-java/nvim-java-refactor",
-      "nvim-java/nvim-java-test",
-      "nvim-java/nvim-java-dap",
+      -- "nvim-java/lua-async-await",
+      -- "nvim-java/nvim-java-core",
+      -- "nvim-java/nvim-java-refactor",
+      -- "nvim-java/nvim-java-test",
+      -- "nvim-java/nvim-java-dap",
       "MunifTanjim/nui.nvim",
       "neovim/nvim-lspconfig",
       "mfussenegger/nvim-dap",
@@ -72,6 +73,25 @@ return {
         ensure_installed = { "java", "lua", "go" },
         highlight = { enable = true },
       }
+    end,
+  },
+
+  {
+    "rcarriga/nvim-dap-ui",
+    dependencies = { "mfussenegger/nvim-dap" },
+    config = function()
+      require("dapui").setup()
+
+      local dap = require "dap"
+      dap.listeners.after.event_initialized["dapui_config"] = function()
+        require("dapui").open()
+      end
+      dap.listeners.before.event_terminated["dapui_config"] = function()
+        require("dapui").close()
+      end
+      dap.listeners.before.event_exited["dapui_config"] = function()
+        require("dapui").close()
+      end
     end,
   },
   -- test new blink

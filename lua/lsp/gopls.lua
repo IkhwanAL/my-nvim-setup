@@ -1,102 +1,78 @@
---- @class go_dir_custom_args
----
---- @field envvar_id string
----
---- @field custom_subdir string?
 
-local mod_cache = nil
-local std_lib = nil
+-- ==========================================================
+-- Modern, clean Gopls config for Neovim 0.11+ + NvChad
+-- Uses vim.lsp.config() API (no legacy lspconfig.setup)
+-- ==========================================================
 
----@param custom_args go_dir_custom_args
----@param on_complete fun(dir: string | nil)
-local function identify_go_dir(custom_args, on_complete)
-  local cmd = { 'go', 'env', custom_args.envvar_id }
-  vim.system(cmd, { text = true }, function(output)
-    local res = vim.trim(output.stdout or '')
-    if output.code == 0 and res ~= '' then
-      if custom_args.custom_subdir and custom_args.custom_subdir ~= '' then
-        res = res .. custom_args.custom_subdir
-      end
-      on_complete(res)
-    else
-      vim.schedule(function()
-        vim.notify(
-          ('[gopls] identify ' .. custom_args.envvar_id .. ' dir cmd failed with code %d: %s\n%s'):format(
-            output.code,
-            vim.inspect(cmd),
-            output.stderr
-          )
-        )
-      end)
-      on_complete(nil)
-    end
-  end)
+local default = require("nvchad.configs.lspconfig")
+
+-- Root detection: respect go.work, go.mod, then fallback to git
+local function go_root(bufnr)
+  local fname = vim.api.nvim_buf_get_name(bufnr)
+  return vim.fs.root(fname, { "go.work", "go.mod", ".git" })
 end
 
----@return string?
-local function get_std_lib_dir()
-  if std_lib and std_lib ~= '' then
-    return std_lib
-  end
-
-  identify_go_dir({ envvar_id = 'GOROOT', custom_subdir = '/src' }, function(dir)
-    if dir then
-      std_lib = dir
-    end
-  end)
-  return std_lib
-end
-
----@return string?
-local function get_mod_cache_dir()
-  if mod_cache and mod_cache ~= '' then
-    return mod_cache
-  end
-
-  identify_go_dir({ envvar_id = 'GOMODCACHE' }, function(dir)
-    if dir then
-      mod_cache = dir
-    end
-  end)
-  return mod_cache
-end
-
----@param fname string
----@return string?
-local function get_root_dir(fname)
-  if mod_cache and fname:sub(1, #mod_cache) == mod_cache then
-    local clients = vim.lsp.get_clients({ name = 'gopls' })
-    if #clients > 0 then
-      return clients[#clients].config.root_dir
-    end
-  end
-  if std_lib and fname:sub(1, #std_lib) == std_lib then
-    local clients = vim.lsp.get_clients({ name = 'gopls' })
-    if #clients > 0 then
-      return clients[#clients].config.root_dir
-    end
-  end
-  return vim.fs.root(fname, 'go.work') or vim.fs.root(fname, 'go.mod') or vim.fs.root(fname, '.git')
-end
-
+-- Register gopls config using modern API
 vim.lsp.config("gopls", {
-  filetypes = {"go", "templ"},
+  cmd = { "gopls" },
+  filetypes = { "go", "gomod", "gowork", "gotmpl", "templ" },
+  root_dir = go_root,
+  capabilities = default.capabilities,
+
+  on_attach = function(client, bufnr)
+    -- Load NvChad defaults
+    default.on_attach(client, bufnr)
+
+    -- Extra keymaps (optional)
+    local opts = { buffer = bufnr, silent = true }
+    vim.keymap.set("n", "<leader>gi", vim.lsp.buf.implementation, opts)
+    vim.keymap.set("n", "<leader>gt", vim.lsp.buf.type_definition, opts)
+  end,
+
   settings = {
     gopls = {
-      analyses = {
-        unusedparams = true,
-      },
       staticcheck = true,
       gofumpt = true,
-    }
+      analyses = {
+        unusedparams = true,
+        unusedwrite = true,
+        nilness = true,
+        shadow = true,
+      },
+      hints = {
+        assignVariableTypes = true,
+        compositeLiteralFields = true,
+        compositeLiteralTypes = true,
+        constantValues = true,
+        functionTypeParameters = true,
+        parameterNames = true,
+        rangeVariableTypes = true,
+      },
+    },
   },
-  root_dir = function(bufnr, on_dir)
-    local fname = vim.api.nvim_buf_get_name(bufnr)
-    get_mod_cache_dir()
-    get_std_lib_dir()
-    -- see: https://github.com/neovim/nvim-lspconfig/issues/804
-    on_dir(get_root_dir(fname))
+})
+
+-- Diagnostics UI
+vim.diagnostic.config({
+  virtual_text = { prefix = "●", spacing = 2 },
+  signs = true,
+  underline = true,
+  severity_sort = true,
+  float = { border = "rounded", source = "always" },
+})
+
+vim.keymap.set("n", "gl", function()
+  vim.diagnostic.open_float(nil, { focusable = false, border = "rounded", source = "always" })
+end, { desc = "Show diagnostic" })
+
+-- Auto-format & organize imports on save
+vim.api.nvim_create_autocmd("BufWritePre", {
+  pattern = "*.go",
+  callback = function()
+    vim.lsp.buf.code_action({
+      context = { only = { "source.organizeImports" } },
+      apply = true,
+    })
+    vim.lsp.buf.format({ async = false })
   end,
-  on_attach = require("nvchad.configs.lspconfig").on_attach,
-  capabilities = require("nvchad.configs.lspconfig").capabilities,
 })

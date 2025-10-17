@@ -42,6 +42,5 @@ vim.filetype.add({
   }
 })
 
-
 local servers = { "html", "cssls", "gopls", "htmx", "templ", "ts_ls", "sqls", "tailwindcss", "jdtls"}
 vim.lsp.enable(servers)
